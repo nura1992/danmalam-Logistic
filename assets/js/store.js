@@ -61,7 +61,7 @@ const Store = (function () {
   const SESSION_KEY = 'danlawan.session.v1';
   const listeners = [];
   let db = null;
-  let session = { roleId: 'admin', userId: 'u-admin' };
+  let session = { roleId: 'admin', userId: null }; /* logged out until Sign in */
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -145,6 +145,33 @@ const Store = (function () {
   function currentUser() {
     const d = get();
     return (d.users || []).find(u => u.id === session.userId) || null;
+  }
+  function isLoggedIn() {
+    const u = currentUser();
+    return !!(u && u.status === 'Active');
+  }
+  /* Demo sign-in: matches the seeded users and the shared demo password.
+     Frontend only — the PHP backend must enforce real authentication. */
+  function login(email, password) {
+    const u = (get().users || []).find(x =>
+      String(x.email || '').toLowerCase() === String(email || '').trim().toLowerCase());
+    if (!u) throw new Error('No demo account found for that email address.');
+    if (u.status !== 'Active') throw new Error('This account is disabled.');
+    if (String(password || '') !== SEED.DEMO_PASSWORD) throw new Error('Incorrect password.');
+    session = { roleId: u.role, userId: u.id };
+    persistSession();
+    save(d => {
+      const t = (d.users || []).find(x => x.id === u.id);
+      if (t) t.lastLoginISO = nowISO();
+    });
+    notify();
+    return session;
+  }
+  function signOut() {
+    session = { roleId: session.roleId, userId: null };
+    persistSession();
+    notify();
+    return session;
   }
   function currentRole() {
     const d = get();
@@ -352,6 +379,7 @@ const Store = (function () {
   return {
     load, get, save, reset, subscribe, freshDb,
     getSession, setRole, currentUser, currentRole, can, isDriverRole, scopedDriverId,
+    isLoggedIn, login, signOut,
     settings, todayISO, nowISO, tripStatusFlow, tripStatusExceptions, expenseCategories,
     list, find, insert, update, remove, nextId,
     paymentHostName, gatewayVocab,

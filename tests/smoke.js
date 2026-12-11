@@ -87,9 +87,40 @@ async function main() {
   await new Promise(res => window.addEventListener('load', res));
   await sleep(400); // boot + first render (demo API delay ~110ms)
 
-  console.log('\n[1] Boot & shell');
+  console.log('\n[1] Landing page, login & shell');
+  /* fresh session boots logged out, onto the public landing page */
+  ok(doc.body.classList.contains('is-public'), 'boots into public mode (logged out)');
+  ok(!!q('.landing'), 'landing page rendered');
+  ok(/Run your logistics operations/.test(bodyText()), 'hero headline present');
+  ok(qa('.landing__chip').length >= 9, 'demo account chips listed', qa('.landing__chip').length);
+  ok(/demo1234/.test(bodyText()), 'demo password shown on the landing page');
+
+  q('#sign-in [name=email]').value = 'amina.yusuf@danlawan.demo';
+  q('#sign-in [name=password]').value = 'wrong-password';
+  q('#sign-in button[type=submit]').click();
+  await sleep(300);
+  ok(/Incorrect password/.test(q('#sign-in').textContent), 'wrong password rejected inline');
+  ok(doc.body.classList.contains('is-public'), 'still on the landing after failed login');
+
+  q('#sign-in [name=email]').value = 'ghost@nowhere.test';
+  q('#sign-in [name=password]').value = 'demo1234';
+  q('#sign-in button[type=submit]').click();
+  await sleep(300);
+  ok(/No demo account/.test(q('#sign-in').textContent), 'unknown email rejected');
+
+  qa('.landing__chip')[0].click();
+  await sleep(60);
+  ok(q('#sign-in [name=email]').value.length > 0, 'account chip prefills the email');
+
+  q('#sign-in [name=email]').value = 'amina.yusuf@danlawan.demo';
+  q('#sign-in [name=password]').value = 'demo1234';
+  q('#sign-in button[type=submit]').click();
+  await sleep(700);
+  ok(!doc.body.classList.contains('is-public'), 'signed in — public mode cleared');
+  ok(window.location.hash === '#/dashboard', 'login lands on the dashboard', window.location.hash);
+
   ok(!q('#view-host').dataset.stale, 'view host is live');
-  ok(q('#view-host .dash-stats') !== null, 'dashboard rendered on boot');
+  ok(q('#view-host .dash-stats') !== null, 'dashboard rendered after login');
   ok(/Danlawan/.test(doc.title), 'document.title set', doc.title);
   ok(qa('#sidebar-nav .nav-item').length >= 5, 'sidebar navigation rendered', qa('#sidebar-nav .nav-item').length);
   ok(q('#topbar #quick-create-btn') !== null, 'quick create button present');
@@ -97,6 +128,20 @@ async function main() {
   ok(q('#notifications-btn').closest('#topbar') !== null, 'notifications button stayed inside the top bar');
   ok(q('#user-menu-btn').closest('#topbar') !== null, 'user menu stayed inside the top bar');
   ok(qa('.dash-stats .stat').length >= 4, 'dashboard stat cards present', qa('.dash-stats .stat').length);
+
+  /* sign out → landing → sign back in */
+  q('#user-menu-btn').click();
+  await sleep(80);
+  const signOutItem = qa('#user-menu .dropdown__item').find(el => /Sign out/.test(el.textContent));
+  ok(!!signOutItem, 'Sign out available in the user menu');
+  if (signOutItem) { signOutItem.click(); await sleep(600); }
+  ok(doc.body.classList.contains('is-public') && !!q('.landing'), 'sign out returns to the landing page');
+  q('#sign-in [name=email]').value = 'amina.yusuf@danlawan.demo';
+  q('#sign-in [name=password]').value = 'demo1234';
+  q('#sign-in button[type=submit]').click();
+  await sleep(700);
+  ok(q('#view-host .dash-stats') !== null && !doc.body.classList.contains('is-public'),
+    'signed back in for the remaining checks');
 
   console.log('\n[2] Top-bar dropdowns open & role switcher');
   q('#notifications-btn').click();

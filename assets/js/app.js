@@ -14,6 +14,9 @@
     return { rx, keys, view, perm, title };
   }
   const ROUTES = [
+    /* public (pre-login) routes — no permission required */
+    route('', Views.landing, null, 'Welcome'),
+    route('login', Views.landing, null, 'Sign in'),
     route('', Views.dashboard, 'dashboard.view', 'Dashboard'),
     route('dashboard', Views.dashboard, 'dashboard.view', 'Dashboard'),
     route('dispatch', Views.dispatch, 'trip.view', 'Dispatch board'),
@@ -307,6 +310,17 @@
           }
         },
         { divider: true },
+        {
+          label: 'Sign out', icon: 'close',
+          onClick: () => {
+            Store.signOut();
+            document.body.classList.add('is-public');
+            renderSidebar();
+            UI.toast('Signed out.');
+            location.hash = '#/';
+          }
+        },
+        { divider: true },
         { header: 'Frontend demo only — no real authentication.' }
       ]);
     }
@@ -366,8 +380,12 @@
   let currentPath = null;
   Views._onLeave = function (fn) { currentLeave = fn; };
 
+  const PUBLIC_PATHS = ['', 'login'];
   async function render() {
     const { path, query } = parseHash();
+    /* auth gate: guests get the landing page; signed-in users skip it */
+    if (!Store.isLoggedIn() && PUBLIC_PATHS.indexOf(path) === -1) { location.hash = '#/'; return; }
+    if (Store.isLoggedIn() && PUBLIC_PATHS.indexOf(path) !== -1) { location.hash = '#/dashboard'; return; }
     if (currentPath === path + JSON.stringify(query)) return;
     currentPath = path + JSON.stringify(query);
 
@@ -424,10 +442,13 @@
   /* ------------------------------- boot ------------------------------ */
   function boot() {
     Store.load();
-    Store.setRole(Store.getSession().roleId || 'admin');
+    const authed = Store.isLoggedIn();
+    if (authed) Store.setRole(Store.getSession().roleId || 'admin');
+    document.body.classList.toggle('is-public', !authed);
     buildTopbar();
     renderSidebar();
-    if (!location.hash) location.hash = '#/dashboard';
+    window.__refreshSidebar = renderSidebar;
+    if (!location.hash) location.hash = authed ? '#/dashboard' : '#/';
     window.addEventListener('hashchange', () => { currentPath = null; render(); });
     render();
     /* react to data changes (e.g. role switch already re-renders explicitly) */

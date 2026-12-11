@@ -18,7 +18,10 @@ permission guards shape the *interface only* — **they are not a security
 boundary**. The future raw **PHP + MySQL backend must enforce authentication,
 authorization, record ownership and approval rules on every request**, and must
 never trust anything sent by the browser. Frontend role checks provide no real
-security, and no claim is made otherwise.
+security, and no claim is made otherwise. The landing page sign-in is
+demo-only too: a shared password (`demo1234`) lives in the seed data and all
+checks run in the browser — the backend must verify credentials and issue a
+real session.
 
 ---
 
@@ -38,8 +41,13 @@ npx serve -l 8080
 # then open http://localhost:8080
 ```
 
-Open `http://localhost:8080/` in a modern browser. The dashboard appears at
-`#/dashboard`, and each role gets a **dedicated dashboard screen** chosen
+Open `http://localhost:8080/` in a modern browser. You land on the
+**public landing page** — sign in with any demo account (shared password
+`demo1234`, quick-fill chips on the card, or the *Launch live demo* button for
+the admin account). Signed-in users land on the dashboard at `#/dashboard`;
+**Sign out** (user menu) returns to the landing page, and guests hitting any
+app route are redirected there. Each role gets a **dedicated dashboard screen**
+chosen
 automatically: Driver → *My dashboard* (own trips, waybills, ledger), Finance
 Officer/Approver/Accountant → *Finance dashboard* (receivables, VAT, expenses,
 advances), Operations Manager/Dispatcher/Fleet Officer → *Operations
@@ -60,6 +68,7 @@ assets/js/store.js             — localStorage persistence, session, money math
 assets/js/api.js               — data adapter: demo mode ↔ future PHP API mode
 assets/js/ui.js                — DOM builder, tables, modals, toasts, SVG charts, CSV
 assets/js/views/shared.js      — shared view helpers + status-update modal
+assets/js/views/public.js      — public landing page & sign-in (pre-login mode)
 assets/js/views/dashboard.js   — role-specific dashboards (driver / finance / operations / overview) + dispatch board
 assets/js/views/trips.js       — trips list / create / detail (tabs)
 assets/js/views/fleet.js       — drivers, driver statement, trucks, routes
@@ -85,9 +94,10 @@ for f in assets/js/*.js assets/js/views/*.js; do node --check "$f" && echo "OK $
 # verify seeded calculations (invoice totals, expense reconciliation, snapshot counts)
 node tests/verify-seed.js
 
-# end-to-end smoke test (hash routing, dispatch snapshot 6/4/10, invoice totals,
-# status-update history, role switcher + access-restricted screen, dropdowns,
-# CSV export, mobile drawer, form validation, all 44 routes, clean console)
+# end-to-end smoke test (landing/login + sign-out, hash routing, dispatch
+# snapshot 6/4/10, invoice totals, status-update history, role switcher +
+# access-restricted screen, dropdowns, CSV export, mobile drawer, form
+# validation, all 51 routes, clean console)
 npm install        # once — installs the jsdom devDependency used only by tests
 npm test           # runs verify-seed.js + smoke.js
 ```
@@ -243,6 +253,10 @@ behaviour today with **Settings → Demo controls → Simulate API errors**.
 - Dashboard counters recompute from data; `#/dashboard` renders a dedicated
   screen per role (My dashboard / Finance dashboard / Operations dashboard /
   Overview), each showing only what that role's permissions allow
+- Public **landing page with sign-in** (`#/`): hero, feature grid, demo
+  account chips, shared demo password, *Launch live demo* shortcut — guests
+  are redirected away from app routes until signed in; **Sign out** in the
+  user menu
 - localStorage persistence + **Reset demo data**
 - Print styles for invoice, waybill, manifest and statements (navigation and
   buttons hidden when printed) — use “Print / Save as PDF”

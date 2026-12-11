@@ -75,6 +75,10 @@ const SEED = (function () {
 
   const DEMO_DRIVER_ID = 'drv-01'; // driver identity used when the Driver role is selected
 
+  /* Shared password for every demo account — printed on the landing page.
+     Demo only: the PHP backend must enforce real authentication. */
+  const DEMO_PASSWORD = 'demo1234';
+
   /* ---------- drivers (fictional placeholder names) ---------- */
   const driverSeed = [
     ['drv-01', 'Musa Danjuma',     '08031110001', 'Gusau, Zamfara',   'KZN-2019-00411', 'CMRV', '2027-04-18'],
@@ -930,7 +934,7 @@ const SEED = (function () {
     invoices, audit, notifications, sourceSnapshots, expenseSourceTotals,
     TRIP_FLOW, TRIP_EXCEPTIONS, INVOICE_STATUSES, WAYBILL_STATUSES, MANIFEST_STATUSES,
     EXPENSE_STATUSES, ADVANCE_STATUSES, EXPENSE_CATEGORIES, INVOICE_SAMPLE_LINES,
-    DEMO_DRIVER_ID
+    DEMO_DRIVER_ID, DEMO_PASSWORD
   };
 })();
 

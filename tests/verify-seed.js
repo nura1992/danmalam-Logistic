@@ -230,6 +230,13 @@ eq(SEED.gatewayPayments.filter(p => p.status === 'Success').length, 10, 'ten suc
 ok(SEED.gatewayPayments.every(p => p.demo === true), 'gateway records marked demo');
 ok(SEED.invoices.length === 6, 'gateway history kept separate from invoices (invoice count unchanged)');
 
+console.log('\n[11] Landing & demo credentials');
+ok(SEED.users.every(u => u.email && u.email.indexOf('@') !== -1), 'every demo user has an email');
+eq(new Set(SEED.users.map(u => u.email)).size, SEED.users.length, 'demo emails are unique');
+ok(SEED.users.every(u => u.status === 'Active'), 'all demo accounts are active');
+ok(typeof SEED.DEMO_PASSWORD === 'string' && SEED.DEMO_PASSWORD.length >= 8, 'demo password seeded (8+ characters)');
+ok(SEED.users.every(u => u.role), 'every demo user maps to a role');
+
 console.log('');
 if (failures) {
   console.log(failures + ' check(s) FAILED');
