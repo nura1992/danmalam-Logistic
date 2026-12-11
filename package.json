@@ -1,0 +1,30 @@
+{
+  "name": "danmalam-logistic",
+  "version": "1.0.0",
+  "description": "DANLAWAN NIGERIA LIMITED \u2014 frontend-only logistics operations SPA (HTML5/CSS3/vanilla JS, no build step).",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node tests/verify-seed.js && node tests/smoke.js",
+    "test:seed": "node tests/verify-seed.js",
+    "test:smoke": "node tests/smoke.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nura1992/danmalam-Logistic.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/nura1992/danmalam-Logistic/issues"
+  },
+  "homepage": "https://github.com/nura1992/danmalam-Logistic#readme",
+  "devDependencies": {
+    "jsdom": "^31.1.0"
+  },
+  "private": true
+}
