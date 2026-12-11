@@ -2,8 +2,9 @@
 
 A polished, responsive **frontend-only** prototype for a logistics operations and
 finance system: driver & truck management, dispatch and route management,
-allowances, advances, expenses, driver debt/credit, driver loans, waybills,
-manifests and customer invoices.
+allowances, advances, expenses, driver debt/credit, driver loans, payment
+gateways (hosts & domains) with gateway payment history, waybills, manifests
+and customer invoices.
 
 Built with **HTML5 + CSS3 + vanilla JavaScript (ES6+)** only — no frameworks, no
 build step, no external CDN assets, no icon libraries (inline SVG/CSS only).
@@ -65,6 +66,7 @@ assets/js/views/fleet.js       — drivers, driver statement, trucks, routes
 assets/js/views/documents.js   — customers, orders, waybills, manifests (+ print views)
 assets/js/views/finance.js     — expense workspace + driver ledger
 assets/js/views/loans.js       — debt & loan management (loans, repayments, debt positions)
+assets/js/views/payments.js    — payment hosts, domains & gateway payment history
 assets/js/views/billing.js     — invoices (+ printable invoice) + reports
 assets/js/views/admin.js       — access-restricted screen, users, roles, settings, audit
 assets/js/app.js               — hash router, navigation, top bar, boot
@@ -143,12 +145,15 @@ waybill.view waybill.create waybill.verify manifest.view manifest.manage
 expense.view expense.submit expense.approve expense.disburse expense.reconcile
 debt.view debt.create debt.approve debt.settle
 invoice.view invoice.create invoice.issue payment.record
+gateway.view gateway.manage
 reports.view reports.export
 users.manage roles.manage audit.view settings.manage
 ```
 
 The Driver role only sees **its own** trips, waybills, expenses, ledger and loans.
-Read-only roles (Auditor/Executive) never see edit/approve controls.
+Roles without `gateway.view` (Driver, Dispatcher, Fleet/HR) never see the
+Payments section. Read-only roles (Auditor/Executive) never see edit/approve
+controls.
 
 ---
 
@@ -190,6 +195,9 @@ behaviour today with **Settings → Demo controls → Simulate API errors**.
 | GET | `/api/ledger/{driverId}` · POST `/api/ledger/{driverId}/entries` | driver ledger |
 | GET / POST | `/api/loans` | driver loans — list / create (`debt.view`, `debt.create`) |
 | POST | `/api/loans/{id}/repayments` | record a repayment (`debt.settle`, never exceeds outstanding) |
+| GET / POST | `/api/payment-hosts` | payment gateway hosts (`gateway.view`, `gateway.manage`) |
+| GET / POST | `/api/payment-domains` (+ `/{id}/verify`, DELETE `/{id}`) | callback/checkout domains |
+| GET / POST | `/api/gateway-payments` | gateway payment history / record (`gateway.view`, `payment.record`) |
 | GET / POST | `/api/invoices` | invoices |
 | POST | `/api/invoices/{id}/issue` · `/void` | invoice lifecycle |
 | POST | `/api/invoices/{id}/payments` | record a payment |
@@ -221,6 +229,11 @@ behaviour today with **Settings → Demo controls → Simulate API errors**.
 - Add/view/edit flows for trips, drivers, trucks, routes, customers, orders,
   waybills, manifests, expenses, advances, invoices — with confirmations for
   destructive actions and inline validation
+- Payment host & domain management (`#/hosts`, `#/domains`, `#/payments`):
+  gateway providers (live/test modes, active/inactive), callback & checkout
+  domains with verification, and gateway payment history with fees, net,
+  statuses, filters and CSV export — hosts are deactivated, never deleted,
+  so history stays intact (`gateway.view` / `gateway.manage` / `payment.record`)
 - Debt & loan management (`#/loans`): driver loans with **derived** outstanding
   (principal − repayments — no editable balance field), repayment recording with
   overpayment guards, driver debt/credit positions from the ledger, per-loan CSV

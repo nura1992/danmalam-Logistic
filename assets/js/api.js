@@ -963,6 +963,194 @@ const API = (function () {
     });
   }
 
+  /* --------------- payment hosts, domains & gateway history ---------- */
+  const HOST_STATUSES = ['Active', 'Inactive'];
+  const DOMAIN_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+
+  async function listPaymentHosts() {
+    if (inApi()) return http('GET', '/payment-hosts');
+    return demoOp(() => {
+      roleGuard('gateway.view');
+      return Store.list('paymentHosts').slice().sort((a, b) => a.name.localeCompare(b.name));
+    });
+  }
+
+  async function savePaymentHost(data) {
+    if (inApi()) return http('POST', '/payment-hosts' + (data.id ? '/' + encodeURIComponent(data.id) : ''), data);
+    return demoOp(() => {
+      roleGuard('gateway.manage');
+      const name = String(data.name || '').trim();
+      const code = String(data.code || '').trim().toUpperCase();
+      if (name.length < 2) throw new ApiError(422, 'Host name is required.');
+      if (!code) throw new ApiError(422, 'Host code is required.');
+      if (Store.gatewayVocab().modes.indexOf(data.mode) === -1) throw new ApiError(422, 'Mode must be live or test.');
+      if (HOST_STATUSES.indexOf(data.status) === -1) throw new ApiError(422, 'Status must be Active or Inactive.');
+      const dup = Store.list('paymentHosts').find(h => h.code === code && h.id !== data.id);
+      if (dup) throw new ApiError(422, 'A host with code ' + code + ' already exists.');
+      let rec;
+      if (data.id) {
+        rec = Store.find('paymentHosts', data.id);
+        if (!rec) throw new ApiError(404, 'Payment host not found.');
+        Store.save(d => {
+          const t = d.paymentHosts.find(x => x.id === data.id);
+          t.name = name; t.code = code; t.mode = data.mode; t.status = data.status;
+          t.merchantRef = String(data.merchantRef || '').trim();
+          t.notes = String(data.notes || '').trim();
+        });
+        Store.audit('host.save', 'paymentHost', rec.id, 'Payment host updated: ' + name + ' (' + code + ')');
+      } else {
+        const id = Store.nextId('paymentHosts', 'phost-');
+        rec = {
+          id, name, code, mode: data.mode, status: data.status,
+          merchantRef: String(data.merchantRef || '').trim(),
+          notes: String(data.notes || '').trim(),
+          createdAtISO: Store.todayISO(), demo: true, live: true
+        };
+        Store.insert('paymentHosts', rec);
+        Store.audit('host.create', 'paymentHost', id, 'Payment host created: ' + name + ' (' + code + ')');
+      }
+      return Store.find('paymentHosts', rec.id);
+    });
+  }
+
+  async function listPaymentDomains(params) {
+    if (inApi()) return http('GET', '/payment-domains' + qs(params));
+    return demoOp(() => {
+      roleGuard('gateway.view');
+      let rows = Store.list('paymentDomains').slice();
+      if (params && params.hostId) rows = rows.filter(d => d.hostId === params.hostId);
+      return rows.sort((a, b) => String(b.addedISO).localeCompare(String(a.addedISO)));
+    });
+  }
+
+  async function savePaymentDomain(data) {
+    if (inApi()) return http('POST', '/payment-domains' + (data.id ? '/' + encodeURIComponent(data.id) : ''), data);
+    return demoOp(() => {
+      roleGuard('gateway.manage');
+      const host = Store.find('paymentHosts', data.hostId);
+      if (!host) throw new ApiError(422, 'Choose a valid payment host.');
+      const domain = String(data.domain || '').trim().toLowerCase();
+      if (!DOMAIN_RE.test(domain)) throw new ApiError(422, 'Enter a valid domain (e.g. pay.example.com).');
+      if (Store.gatewayVocab().purposes.indexOf(data.purpose) === -1) throw new ApiError(422, 'Choose a domain purpose.');
+      const status = data.status === 'Verified' ? 'Verified' : 'Pending';
+      const dup = Store.list('paymentDomains').find(d => d.hostId === host.id && d.domain === domain && d.id !== data.id);
+      if (dup) throw new ApiError(422, domain + ' is already registered with ' + host.name + '.');
+      const wasVerified = data.id ? (Store.find('paymentDomains', data.id) || {}).status === 'Verified' : false;
+      let rec;
+      if (data.id) {
+        rec = Store.find('paymentDomains', data.id);
+        if (!rec) throw new ApiError(404, 'Domain not found.');
+        Store.save(d => {
+          const t = d.paymentDomains.find(x => x.id === data.id);
+          t.hostId = host.id; t.domain = domain; t.purpose = data.purpose; t.status = status;
+          if (status === 'Verified' && !wasVerified) t.lastCheckedISO = Store.todayISO();
+        });
+        Store.audit('domain.save', 'paymentDomain', rec.id, 'Domain updated: ' + domain + ' (' + host.name + ')');
+      } else {
+        const id = Store.nextId('paymentDomains', 'pdom-');
+        rec = {
+          id, hostId: host.id, domain, purpose: data.purpose, status,
+          addedISO: Store.todayISO(), lastCheckedISO: status === 'Verified' ? Store.todayISO() : undefined,
+          demo: true, live: true
+        };
+        Store.insert('paymentDomains', rec);
+        Store.audit('domain.create', 'paymentDomain', id, 'Domain added to ' + host.name + ': ' + domain);
+      }
+      return Store.find('paymentDomains', rec.id);
+    });
+  }
+
+  async function verifyPaymentDomain(id) {
+    if (inApi()) return http('POST', '/payment-domains/' + encodeURIComponent(id) + '/verify');
+    return demoOp(() => {
+      roleGuard('gateway.manage');
+      const rec = Store.find('paymentDomains', id);
+      if (!rec) throw new ApiError(404, 'Domain not found.');
+      Store.save(d => {
+        const t = d.paymentDomains.find(x => x.id === id);
+        t.status = 'Verified';
+        t.lastCheckedISO = Store.todayISO();
+      });
+      Store.audit('domain.verify', 'paymentDomain', id, 'Domain verified: ' + rec.domain);
+      return Store.find('paymentDomains', id);
+    });
+  }
+
+  async function removePaymentDomain(id) {
+    if (inApi()) return http('DELETE', '/payment-domains/' + encodeURIComponent(id));
+    return demoOp(() => {
+      roleGuard('gateway.manage');
+      const rec = Store.find('paymentDomains', id);
+      if (!rec) throw new ApiError(404, 'Domain not found.');
+      Store.save(d => {
+        d.paymentDomains = d.paymentDomains.filter(x => x.id !== id);
+        /* history is preserved: payments keep a null domain link */
+        d.gatewayPayments.forEach(p => { if (p.domainId === id) p.domainId = null; });
+      });
+      Store.audit('domain.remove', 'paymentDomain', id, 'Domain removed: ' + rec.domain);
+      return { ok: true };
+    });
+  }
+
+  async function listGatewayPayments(params) {
+    if (inApi()) return http('GET', '/gateway-payments' + qs(params));
+    return demoOp(() => {
+      roleGuard('gateway.view');
+      const p = params || {};
+      let rows = Store.list('gatewayPayments').slice();
+      if (p.hostId) rows = rows.filter(r => r.hostId === p.hostId);
+      if (p.domainId) rows = rows.filter(r => r.domainId === p.domainId);
+      if (p.status) rows = rows.filter(r => r.status === p.status);
+      if (p.method) rows = rows.filter(r => r.method === p.method);
+      if (p.from) rows = rows.filter(r => (r.paidISO || '').slice(0, 10) >= p.from);
+      if (p.to) rows = rows.filter(r => (r.paidISO || '').slice(0, 10) <= p.to);
+      if (p.q) {
+        const q = String(p.q).toLowerCase();
+        rows = rows.filter(r => (r.reference + ' ' + r.payerName + ' ' + r.id).toLowerCase().indexOf(q) !== -1);
+      }
+      return rows.sort((a, b) => String(b.paidISO).localeCompare(String(a.paidISO)));
+    });
+  }
+
+  async function createGatewayPayment(data) {
+    if (inApi()) return http('POST', '/gateway-payments', data);
+    return demoOp(() => {
+      roleGuard('payment.record');
+      const host = Store.find('paymentHosts', data.hostId);
+      if (!host) throw new ApiError(422, 'Choose a payment host.');
+      if (data.domainId) {
+        const dom = Store.find('paymentDomains', data.domainId);
+        if (!dom || dom.hostId !== host.id) throw new ApiError(422, 'That domain does not belong to the selected host.');
+      }
+      const reference = String(data.reference || '').trim();
+      if (!reference) throw new ApiError(422, 'Gateway reference is required.');
+      if (Store.list('gatewayPayments').some(r => r.reference === reference)) {
+        throw new ApiError(422, 'Reference ' + reference + ' already exists.');
+      }
+      const payerName = String(data.payerName || '').trim();
+      if (!payerName) throw new ApiError(422, 'Payer name is required.');
+      const amount = Math.round(data.amountKobo || 0);
+      const fee = Math.round(data.feeKobo || 0);
+      if (amount <= 0) throw new ApiError(422, 'Amount must be greater than zero.');
+      if (fee < 0 || fee >= amount) throw new ApiError(422, 'Fee must be zero or positive and less than the amount.');
+      if (Store.gatewayVocab().statuses.indexOf(data.status) === -1) throw new ApiError(422, 'Choose a valid status.');
+      if (Store.gatewayVocab().methods.indexOf(data.method) === -1) throw new ApiError(422, 'Choose a valid method.');
+      if (data.invoiceId && !Store.find('invoices', data.invoiceId)) throw new ApiError(422, 'Invoice not found.');
+      const id = Store.nextId('gatewayPayments', 'gpay-');
+      const rec = {
+        id, hostId: host.id, domainId: data.domainId || null, reference,
+        payerName, invoiceId: data.invoiceId || null,
+        amountKobo: amount, feeKobo: fee, netKobo: amount - fee,
+        method: data.method, status: data.status,
+        paidISO: data.paidISO || Store.nowISO(), demo: true, live: true
+      };
+      Store.insert('gatewayPayments', rec);
+      Store.audit('gateway.payment', 'gatewayPayment', id, 'Gateway payment ' + reference + ' recorded via ' +
+        host.name + ': ' + Money.plain(amount) + ' (' + data.status + ')');
+      return rec;
+    });
+  }
+
   /* ---------------------------- invoices ----------------------------- */
   async function listInvoices(params) {
     if (inApi()) return http('GET', '/invoices' + qs(params));
@@ -1341,6 +1529,23 @@ const API = (function () {
           }
         });
       }
+      if (Store.can('gateway.view')) {
+        Store.list('paymentHosts').forEach(h => {
+          if ((h.name + ' ' + h.code + ' ' + h.merchantRef).toLowerCase().indexOf(term) !== -1) {
+            push('Payment host', h.name, h.code + ' · ' + h.mode + ' · ' + h.status, '#/hosts/' + h.id);
+          }
+        });
+        Store.list('paymentDomains').forEach(d => {
+          if (d.domain.indexOf(term) !== -1) {
+            push('Domain', d.domain, d.purpose + ' · ' + Store.paymentHostName(d.hostId), '#/domains?host=' + d.hostId);
+          }
+        });
+        Store.list('gatewayPayments').forEach(r => {
+          if ((r.reference + ' ' + r.payerName).toLowerCase().indexOf(term) !== -1) {
+            push('Gateway payment', r.reference, r.payerName + ' · ' + r.status, '#/payments?q=' + encodeURIComponent(r.reference));
+          }
+        });
+      }
       return out.slice(0, 10);
     });
   }
@@ -1362,6 +1567,8 @@ const API = (function () {
     listExpenses, createExpense, decideExpense, disburseExpense,
     createAdvance, decideAdvance, reconcileTrip,
     ledger, postLedgerEntry, listLoans, getLoan, createLoan, recordLoanRepayment,
+    listPaymentHosts, savePaymentHost, listPaymentDomains, savePaymentDomain,
+    verifyPaymentDomain, removePaymentDomain, listGatewayPayments, createGatewayPayment,
     listInvoices, getInvoice, createInvoice, issueInvoice, voidInvoice, recordPayment,
     runReport, REPORT_IDS,
     saveUser, saveRole, saveSettings, saveCompany,

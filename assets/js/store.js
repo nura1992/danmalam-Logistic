@@ -237,6 +237,15 @@ const Store = (function () {
   function driverName(id) { const d = find('drivers', id); return d ? d.name : '—'; }
   function routeName(id) { const r = find('routes', id); return r ? r.name : '—'; }
   function customerName(id) { const c = find('customers', id); return c ? c.name : '—'; }
+  function paymentHostName(id) { const h = find('paymentHosts', id); return h ? h.name : '—'; }
+  function gatewayVocab() {
+    return {
+      statuses: SEED.GATEWAY_PAYMENT_STATUSES,
+      methods: SEED.GATEWAY_METHODS,
+      purposes: SEED.DOMAIN_PURPOSES,
+      modes: SEED.HOST_MODES
+    };
+  }
   function userName(id) {
     const u = find('users', id);
     if (u) return u.name;
@@ -327,10 +336,10 @@ const Store = (function () {
 
   /* ---------- status styling metadata (single source of truth) ---------- */
   function statusTone(status) {
-    const green = ['Loaded', 'Delivered/Offloaded', 'Returned', 'Completed', 'Approved', 'Disbursed', 'Paid', 'Verified', 'Billed', 'Active', 'Available', 'Settled', 'Closed', 'Repaid'];
-    const amber = ['Planned', 'Waiting Load', 'Loading', 'At Origin', 'At Destination', 'Requested', 'Submitted', 'Draft', 'On Hold', 'Part Paid', 'Dispatched'];
-    const red = ['Delayed', 'Rejected', 'Overdue', 'Cancelled', 'Deficit'];
-    const blue = ['Assigned', 'In Transit'];
+    const green = ['Loaded', 'Delivered/Offloaded', 'Returned', 'Completed', 'Approved', 'Disbursed', 'Paid', 'Verified', 'Billed', 'Active', 'Available', 'Settled', 'Closed', 'Repaid', 'Success'];
+    const amber = ['Planned', 'Waiting Load', 'Loading', 'At Origin', 'At Destination', 'Requested', 'Submitted', 'Draft', 'On Hold', 'Part Paid', 'Dispatched', 'Pending'];
+    const red = ['Delayed', 'Rejected', 'Overdue', 'Cancelled', 'Deficit', 'Failed'];
+    const blue = ['Assigned', 'In Transit', 'Refunded'];
     const grey = ['Void', 'Retired', 'Inactive', 'Maintenance'];
     if (green.indexOf(status) !== -1) return 'green';
     if (amber.indexOf(status) !== -1) return 'amber';
@@ -345,6 +354,7 @@ const Store = (function () {
     getSession, setRole, currentUser, currentRole, can, isDriverRole, scopedDriverId,
     settings, todayISO, nowISO, tripStatusFlow, tripStatusExceptions, expenseCategories,
     list, find, insert, update, remove, nextId,
+    paymentHostName, gatewayVocab,
     audit, addNotification,
     truckLabel, truckShort, driverName, routeName, customerName, userName,
     ledgerFor, driverBalanceKobo, LEDGER_TYPES, loanMath,

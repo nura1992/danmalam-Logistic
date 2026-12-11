@@ -42,6 +42,10 @@
     route('expenses', Views.expenses, 'expense.view', 'Expenses & advances'),
     route('ledger/:id', Views.ledgerDetail, 'debt.view', 'Driver ledger'),
     route('ledger', Views.ledgerList, 'debt.view', 'Driver ledger'),
+    route('hosts/:id', Views.hostDetail, 'gateway.view', 'Payment host'),
+    route('hosts', Views.hostsList, 'gateway.view', 'Payment hosts'),
+    route('domains', Views.domainsList, 'gateway.view', 'Payment domains'),
+    route('payments', Views.paymentsHistory, 'gateway.view', 'Payment history'),
     route('loans/new', Views.loanForm, 'debt.create', 'New loan'),
     route('loans/:id', Views.loanDetail, 'debt.view', 'Loan'),
     route('loans', Views.loansList, 'debt.view', 'Loans & debts'),
@@ -113,6 +117,13 @@
         { label: 'Loans & debts', href: '#/loans', icon: 'loan', perm: 'debt.view' },
         { label: 'Invoices', href: '#/invoices', icon: 'invoice', perm: 'invoice.view' },
         { label: 'Reports', href: '#/reports', icon: 'report', perm: 'reports.view' }
+      ]
+    },
+    {
+      section: 'Payments', items: [
+        { label: 'Payment hosts', href: '#/hosts', icon: 'host', perm: 'gateway.view' },
+        { label: 'Domains', href: '#/domains', icon: 'domain', perm: 'gateway.view' },
+        { label: 'Payment history', href: '#/payments', icon: 'invoice', perm: 'gateway.view' }
       ]
     },
     {
@@ -223,6 +234,7 @@
         { label: 'New waybill', href: '#/waybills?new=1', icon: 'waybill', disabled: !Store.can('waybill.create'), disabledReason: 'Requires waybill.create' },
         { label: 'New manifest', href: '#/manifests?new=1', icon: 'manifest', disabled: !Store.can('manifest.manage'), disabledReason: 'Requires manifest.manage' },
         { label: 'New invoice', href: '#/invoices/new', icon: 'invoice', disabled: !Store.can('invoice.create'), disabledReason: 'Requires invoice.create' },
+        { label: 'Record payment', href: '#/payments?new=1', icon: 'money', disabled: !Store.can('payment.record'), disabledReason: 'Requires payment.record' },
         { label: 'New order', href: '#/orders?new=1', icon: 'order', disabled: !Store.can('order.manage'), disabledReason: 'Requires order.manage' },
         { label: 'New route', href: '#/routes/new', icon: 'route', disabled: !Store.can('route.manage'), disabledReason: 'Requires route.manage' },
         { label: 'New driver', href: '#/drivers?new=1', icon: 'driver', disabled: !Store.can('driver.manage'), disabledReason: 'Requires driver.manage' }

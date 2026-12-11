@@ -46,6 +46,9 @@ const PERMISSION_CATALOG = [
   { code: 'debt.create',       label: 'Post ledger adjustments',     group: 'Driver ledger' },
   { code: 'debt.approve',      label: 'Approve ledger adjustments',  group: 'Driver ledger' },
   { code: 'debt.settle',       label: 'Settle driver balances',      group: 'Driver ledger' },
+  /* Payment hosts & domains (gateways) */
+  { code: 'gateway.view',      label: 'View hosts, domains & payment history', group: 'Payment gateways' },
+  { code: 'gateway.manage',    label: 'Manage hosts & domains',  group: 'Payment gateways' },
   /* Invoices / payments */
   { code: 'invoice.view',      label: 'View invoices',               group: 'Invoices & payments' },
   { code: 'invoice.create',    label: 'Create invoices',             group: 'Invoices & payments' },
@@ -109,6 +112,7 @@ const DEFAULT_ROLES = [
       'customer.view', 'order.view', 'waybill.view', 'manifest.view',
       'expense.view', 'expense.submit', 'expense.disburse', 'expense.reconcile',
       'debt.view', 'debt.create', 'debt.settle', 'invoice.view', 'payment.record',
+      'gateway.view', 'gateway.manage',
       'reports.view', 'reports.export'
     ]
   },
@@ -121,6 +125,7 @@ const DEFAULT_ROLES = [
       'expense.view', 'expense.submit', 'expense.approve', 'expense.disburse', 'expense.reconcile',
       'debt.view', 'debt.create', 'debt.approve', 'debt.settle',
       'invoice.view', 'invoice.create', 'invoice.issue', 'payment.record',
+      'gateway.view', 'gateway.manage',
       'reports.view', 'reports.export', 'audit.view'
     ]
   },
@@ -131,6 +136,7 @@ const DEFAULT_ROLES = [
       'dashboard.view', 'trip.view', 'customer.view', 'order.view',
       'waybill.view', 'manifest.view', 'expense.view', 'debt.view',
       'invoice.view', 'invoice.create', 'invoice.issue', 'payment.record',
+      'gateway.view',
       'reports.view', 'reports.export'
     ]
   },
@@ -148,6 +154,7 @@ const DEFAULT_ROLES = [
       'dashboard.view', 'trip.view', 'driver.view', 'truck.view', 'route.view',
       'customer.view', 'order.view', 'waybill.view', 'manifest.view',
       'expense.view', 'debt.view', 'invoice.view',
+      'gateway.view',
       'reports.view', 'reports.export', 'audit.view'
     ]
   }
