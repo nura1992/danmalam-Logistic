@@ -204,6 +204,32 @@ eq(SEED.advances.length, 5, 'advances untouched by the loans collection');
 eq(SEED.expenses.length, 18, 'expenses untouched by the loans collection');
 ok(SEED.loans.some(l => l.driverId === 'drv-01'), 'demo driver user has a loan to view');
 
+console.log('\n[10] Payment hosts, domains & gateway payments');
+eq(SEED.paymentHosts.length, 3, 'three payment hosts');
+eq(SEED.paymentDomains.length, 6, 'six registered domains');
+eq(SEED.gatewayPayments.length, 15, 'fifteen gateway payments');
+ok(SEED.paymentHosts.every(h => h.name && h.code && SEED.HOST_MODES.indexOf(h.mode) !== -1),
+  'host records complete with valid modes');
+ok(SEED.paymentDomains.every(d => SEED.paymentHosts.some(h => h.id === d.hostId)), 'every domain resolves its host');
+ok(SEED.paymentDomains.every(d => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(d.domain)),
+  'domains look like domains');
+const domKeys = SEED.paymentDomains.map(d => d.hostId + '|' + d.domain);
+eq(new Set(domKeys).size, domKeys.length, 'no duplicate domain registered per host');
+ok(SEED.gatewayPayments.every(p => SEED.paymentHosts.some(h => h.id === p.hostId)), 'every payment resolves its host');
+ok(SEED.gatewayPayments.every(p => !p.domainId || SEED.paymentDomains.some(d => d.id === p.domainId)),
+  'payment domain links resolve');
+const gwRefs = SEED.gatewayPayments.map(p => p.reference);
+eq(new Set(gwRefs).size, gwRefs.length, 'gateway references unique');
+ok(SEED.gatewayPayments.every(p => p.amountKobo > 0 && p.feeKobo >= 0 && p.feeKobo < p.amountKobo),
+  'fees are non-negative and below the amount (net positive)');
+ok(SEED.gatewayPayments.every(p => SEED.GATEWAY_PAYMENT_STATUSES.indexOf(p.status) !== -1 &&
+  SEED.GATEWAY_METHODS.indexOf(p.method) !== -1), 'statuses and methods in the vocabularies');
+ok(SEED.gatewayPayments.filter(p => p.invoiceId).every(p => SEED.invoices.some(i => i.id === p.invoiceId)),
+  'invoice links on payments resolve');
+eq(SEED.gatewayPayments.filter(p => p.status === 'Success').length, 10, 'ten successful payments');
+ok(SEED.gatewayPayments.every(p => p.demo === true), 'gateway records marked demo');
+ok(SEED.invoices.length === 6, 'gateway history kept separate from invoices (invoice count unchanged)');
+
 console.log('');
 if (failures) {
   console.log(failures + ' check(s) FAILED');

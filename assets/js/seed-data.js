@@ -867,9 +867,66 @@ const SEED = (function () {
     }
   ];
 
+  /* ---------- payment hosts, domains & gateway payment history ----------
+   * "Host" = payment gateway/provider; "Domain" = callback/checkout domain
+   * registered with that host. Gateway payments are the transaction history
+   * processed through a host — separate from invoice payments (which stay on
+   * the invoice). Demo records, fictional payers. */
+  const GATEWAY_PAYMENT_STATUSES = ['Success', 'Pending', 'Failed', 'Refunded'];
+  const GATEWAY_METHODS = ['Card', 'Bank transfer', 'USSD', 'Wallet'];
+  const DOMAIN_PURPOSES = ['Callback URL', 'Checkout origin', 'Webhook', 'Dashboard'];
+  const HOST_MODES = ['live', 'test'];
+
+  const paymentHosts = [
+    {
+      id: 'phost-001', name: 'Paystack', code: 'PAYSTACK', mode: 'live', status: 'Active',
+      merchantRef: 'MCH-danlawan-001', notes: 'Primary gateway — cards and bank transfers.',
+      createdAtISO: '2026-06-14', demo: true
+    },
+    {
+      id: 'phost-002', name: 'Flutterwave', code: 'FLUTTERWAVE', mode: 'live', status: 'Active',
+      merchantRef: 'FLW-danlawan-2210', notes: 'Secondary gateway — USSD and wallets.',
+      createdAtISO: '2026-08-02', demo: true
+    },
+    {
+      id: 'phost-003', name: 'Interswitch', code: 'INTERSWITCH', mode: 'test', status: 'Inactive',
+      merchantRef: 'ISW-sandbox-77', notes: 'Sandbox only — not enabled for live traffic.',
+      createdAtISO: '2026-09-27', demo: true
+    }
+  ];
+
+  const paymentDomains = [
+    { id: 'pdom-001', hostId: 'phost-001', domain: 'danlawan.com.ng', purpose: 'Callback URL', status: 'Verified', addedISO: '2026-06-14', lastCheckedISO: '2026-12-01', demo: true },
+    { id: 'pdom-002', hostId: 'phost-001', domain: 'pay.danlawan.com.ng', purpose: 'Checkout origin', status: 'Verified', addedISO: '2026-06-20', lastCheckedISO: '2026-12-01', demo: true },
+    { id: 'pdom-003', hostId: 'phost-001', domain: 'api.danlawan.com.ng', purpose: 'Webhook', status: 'Pending', addedISO: '2026-11-30', demo: true },
+    { id: 'pdom-004', hostId: 'phost-002', domain: 'danlawan.ng', purpose: 'Callback URL', status: 'Verified', addedISO: '2026-08-03', lastCheckedISO: '2026-11-28', demo: true },
+    { id: 'pdom-005', hostId: 'phost-002', domain: 'billing.danlawan.ng', purpose: 'Checkout origin', status: 'Pending', addedISO: '2026-12-02', demo: true },
+    { id: 'pdom-006', hostId: 'phost-003', domain: 'sandbox.danlawan.com.ng', purpose: 'Dashboard', status: 'Verified', addedISO: '2026-09-27', lastCheckedISO: '2026-10-15', demo: true }
+  ];
+
+  const gatewayPayments = [
+    { id: 'gpay-001', hostId: 'phost-001', domainId: 'pdom-001', reference: 'PSK-261209143201', payerName: 'BUA CEMENT SOKOTO', invoiceId: 'inv-001', amountKobo: 250000000, feeKobo: 3760000, method: 'Card', status: 'Success', paidISO: '2026-12-09T14:32:00', demo: true },
+    { id: 'gpay-002', hostId: 'phost-001', domainId: 'pdom-002', reference: 'PSK-261209091502', payerName: 'Sahel Building Materials Ltd', invoiceId: 'inv-002', amountKobo: 175000000, feeKobo: 2635000, method: 'Card', status: 'Success', paidISO: '2026-12-09T09:15:00', demo: true },
+    { id: 'gpay-003', hostId: 'phost-002', domainId: 'pdom-004', reference: 'FLW-882130944', payerName: 'Northgate Oil & Gas Ltd', invoiceId: null, amountKobo: 98000000, feeKobo: 1480000, method: 'Bank transfer', status: 'Success', paidISO: '2026-12-08T16:44:00', demo: true },
+    { id: 'gpay-004', hostId: 'phost-001', domainId: 'pdom-001', reference: 'PSK-261208110244', payerName: 'Walk-in customer', invoiceId: null, amountKobo: 1500000, feeKobo: 32500, method: 'Card', status: 'Success', paidISO: '2026-12-08T11:02:00', demo: true },
+    { id: 'gpay-005', hostId: 'phost-002', domainId: 'pdom-004', reference: 'FLW-882117755', payerName: 'Zaria Textiles Ltd', invoiceId: null, amountKobo: 45000000, feeKobo: 50000, method: 'USSD', status: 'Pending', paidISO: '2026-12-07T13:20:00', demo: true },
+    { id: 'gpay-006', hostId: 'phost-001', domainId: 'pdom-002', reference: 'PSK-261206101109', payerName: 'BUA CEMENT SOKOTO', invoiceId: 'inv-004', amountKobo: 120000000, feeKobo: 1810000, method: 'Card', status: 'Success', paidISO: '2026-12-06T10:11:00', demo: true },
+    { id: 'gpay-007', hostId: 'phost-002', domainId: 'pdom-004', reference: 'FLW-882094120', payerName: 'Chellarams Feeds Ltd', invoiceId: null, amountKobo: 67500000, feeKobo: 50000, method: 'Bank transfer', status: 'Failed', paidISO: '2026-12-05T15:55:00', demo: true },
+    { id: 'gpay-008', hostId: 'phost-001', domainId: 'pdom-001', reference: 'PSK-261204124003', payerName: 'Zenith Hotels Ltd', invoiceId: null, amountKobo: 8500000, feeKobo: 137500, method: 'Card', status: 'Success', paidISO: '2026-12-04T12:40:00', demo: true },
+    { id: 'gpay-009', hostId: 'phost-002', domainId: 'pdom-004', reference: 'FLW-882061088', payerName: 'Lagos Waterfront Services', invoiceId: null, amountKobo: 32000000, feeKobo: 490000, method: 'Wallet', status: 'Success', paidISO: '2026-12-03T08:27:00', demo: true },
+    { id: 'gpay-010', hostId: 'phost-001', domainId: 'pdom-001', reference: 'PSK-261202170811', payerName: 'Federal Works Contractors', invoiceId: null, amountKobo: 156000000, feeKobo: 2350000, method: 'Card', status: 'Refunded', paidISO: '2026-12-02T17:08:00', demo: true },
+    { id: 'gpay-011', hostId: 'phost-003', domainId: 'pdom-006', reference: 'ISW-SBX-0007', payerName: 'Sandbox tester', invoiceId: null, amountKobo: 1000000, feeKobo: 25000, method: 'Card', status: 'Failed', paidISO: '2026-11-30T14:19:00', demo: true },
+    { id: 'gpay-012', hostId: 'phost-002', domainId: 'pdom-004', reference: 'FLW-881902551', payerName: 'Shoprite Nigeria Ltd', invoiceId: null, amountKobo: 210000000, feeKobo: 50000, method: 'Bank transfer', status: 'Success', paidISO: '2026-11-28T10:05:00', demo: true },
+    { id: 'gpay-013', hostId: 'phost-001', domainId: 'pdom-001', reference: 'PSK-261126094400', payerName: 'Zamfara Agro Imports Ltd', invoiceId: 'inv-005', amountKobo: 12500000, feeKobo: 197500, method: 'Card', status: 'Success', paidISO: '2026-11-26T09:44:00', demo: true },
+    { id: 'gpay-014', hostId: 'phost-002', domainId: 'pdom-005', reference: 'FLW-881870002', payerName: 'Filmhouse Cinemas Ltd', invoiceId: null, amountKobo: 44000000, feeKobo: 50000, method: 'USSD', status: 'Pending', paidISO: '2026-11-25T16:31:00', demo: true },
+    { id: 'gpay-015', hostId: 'phost-001', domainId: 'pdom-002', reference: 'PSK-261122111205', payerName: 'Kano Paints & Chemicals Ltd', invoiceId: 'inv-003', amountKobo: 76500000, feeKobo: 1157500, method: 'Card', status: 'Success', paidISO: '2026-11-22T11:12:00', demo: true }
+  ];
+
   return {
     company, settings, users, drivers, trucks, routes, customers, orders,
     trips, waybills, manifests, expenses, advances, loans, ledgerTxns, reconciliations,
+    paymentHosts, paymentDomains, gatewayPayments,
+    GATEWAY_PAYMENT_STATUSES, GATEWAY_METHODS, DOMAIN_PURPOSES, HOST_MODES,
     invoices, audit, notifications, sourceSnapshots, expenseSourceTotals,
     TRIP_FLOW, TRIP_EXCEPTIONS, INVOICE_STATUSES, WAYBILL_STATUSES, MANIFEST_STATUSES,
     EXPENSE_STATUSES, ADVANCE_STATUSES, EXPENSE_CATEGORIES, INVOICE_SAMPLE_LINES,

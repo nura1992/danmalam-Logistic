@@ -204,6 +204,7 @@ async function main() {
   ok(/own trips/.test(denied), 'driver cannot open another driver’s trip', denied);
   /* driver: loans visible, scoped to own records, no create action */
   ok(/Loans & debts/.test(navAsDriver), 'driver sees the Loans & debts nav entry (debt.view)');
+  ok(!/Payments/.test(navAsDriver), 'driver does not see the Payments section (no gateway.view)');
   window.location.hash = '#/loans';
   await sleep(500);
   const driverLoanText = bodyText();
@@ -425,7 +426,95 @@ async function main() {
     ok(!!evalIn('Store.find("loans", "loan-006")'), 'loan-006 persisted to the store');
   }
 
-  console.log('\n[15] Route sweep — every screen renders without errors');
+  console.log('\n[15] Payment hosts, domains & payment history');
+  window.location.hash = '#/hosts';
+  await sleep(550);
+  ok(q('#page-title').textContent === 'Payment hosts', 'hosts screen renders', q('#page-title').textContent);
+  ok(qa('#view-host tbody tr').length >= 3, 'host list shows the seeded hosts', qa('#view-host tbody tr').length);
+  ok(/Successful volume/.test(bodyText()), 'host overview stats present');
+
+  const newHostBtn = qa('#page-actions button').find(b => /New host/.test(b.textContent));
+  ok(!!newHostBtn, 'New host action present (gateway.manage)');
+  if (newHostBtn) {
+    newHostBtn.click();
+    await sleep(200);
+    ok(!!q('#modal-root .modal'), 'host modal opens');
+    qa('#modal-root button').find(b => /Create host/.test(b.textContent)).click();
+    await sleep(250);
+    ok(qa('#modal-root .field.is-invalid').length >= 2, 'empty host form flags required fields',
+      qa('#modal-root .field.is-invalid').length);
+    q('#modal-root [name=name]').value = 'Monnify';
+    q('#modal-root [name=code]').value = 'MONNIFY';
+    qa('#modal-root button').find(b => /Create host/.test(b.textContent)).click();
+    await sleep(650);
+    ok(q('#modal-root').children.length === 0, 'host created, modal closed');
+    ok(/Monnify/.test(q('#view-host').textContent), 'new host appears in the list');
+    ok(!!evalIn('Store.list("paymentHosts").find(h => h.code === "MONNIFY")'), 'host persisted to the store');
+  }
+
+  window.location.hash = '#/hosts/phost-001';
+  await sleep(550);
+  ok(/Paystack/.test(bodyText()), 'host detail renders');
+  ok(/Registered domains/.test(bodyText()) && /Recent payments/.test(bodyText()),
+    'host detail shows its domains and payment history');
+
+  window.location.hash = '#/domains';
+  await sleep(550);
+  const newDomBtn = qa('#page-actions button').find(b => /New domain/.test(b.textContent));
+  ok(!!newDomBtn, 'New domain action present');
+  if (newDomBtn) {
+    newDomBtn.click();
+    await sleep(200);
+    q('#modal-root [name=domain]').value = 'not_a_domain';
+    qa('#modal-root button').find(b => /Add domain/.test(b.textContent)).click();
+    await sleep(450);
+    ok(/valid domain/.test(q('#modal-root').textContent), 'invalid domain rejected');
+    q('#modal-root [name=domain]').value = 'pay.test-site.ng';
+    qa('#modal-root button').find(b => /Add domain/.test(b.textContent)).click();
+    await sleep(650);
+    ok(q('#modal-root').children.length === 0, 'domain added, modal closed');
+    ok(/pay\.test-site\.ng/.test(q('#view-host').textContent), 'new domain appears in the list');
+  }
+  const verifyBtn = qa('#view-host button').find(b => /^Verify$/.test(b.textContent.trim()));
+  ok(!!verifyBtn, 'Verify action offered on pending domains');
+  if (verifyBtn) {
+    verifyBtn.click();
+    await sleep(650);
+    ok(evalIn('Store.list("paymentDomains").filter(d => d.status === "Verified").length') === 5,
+      'one pending domain marked verified');
+  }
+
+  window.location.hash = '#/payments';
+  await sleep(550);
+  ok(qa('#view-host tbody tr').length >= 15, 'payment history lists the seeded payments', qa('#view-host tbody tr').length);
+  ok(/Successful volume/.test(bodyText()) && /Net settled/.test(bodyText()), 'payment stats present');
+
+  const recBtn = qa('#page-actions button').find(b => /Record payment/.test(b.textContent));
+  ok(!!recBtn, 'Record payment action present (payment.record)');
+  if (recBtn) {
+    recBtn.click();
+    await sleep(200);
+    qa('#modal-root button').find(b => /Record payment/.test(b.textContent)).click();
+    await sleep(250);
+    ok(qa('#modal-root .field.is-invalid').length >= 3, 'empty payment form flags required fields',
+      qa('#modal-root .field.is-invalid').length);
+    q('#modal-root [name=reference]').value = 'SMOKE-REF-900';
+    q('#modal-root [name=payerName]').value = 'Smoke Test Payer';
+    q('#modal-root [name=amount]').value = '1000';
+    q('#modal-root [name=fee]').value = '1000';
+    qa('#modal-root button').find(b => /Record payment/.test(b.textContent)).click();
+    await sleep(450);
+    ok(/less than the amount/.test(q('#modal-root').textContent), 'fee ≥ amount rejected');
+    q('#modal-root [name=fee]').value = '15';
+    qa('#modal-root button').find(b => /Record payment/.test(b.textContent)).click();
+    await sleep(700);
+    ok(q('#modal-root').children.length === 0, 'payment recorded, modal closed');
+    ok(evalIn('Store.list("gatewayPayments").find(p => p.reference === "SMOKE-REF-900") !== undefined'),
+      'payment persisted to the store');
+    ok(evalIn('Store.list("gatewayPayments").length') === 16, 'payment count is 16');
+  }
+
+  console.log('\n[16] Route sweep — every screen renders without errors');
   const sweep = [
     '#/dashboard', '#/dispatch',
     '#/trips', '#/trips/new', '#/trips/TRP-001', '#/trips/TRP-001/edit',
@@ -441,6 +530,7 @@ async function main() {
     '#/expenses?tab=reconcile', '#/expenses?tab=source',
     '#/ledger', '#/ledger/drv-01',
     '#/loans', '#/loans/new', '#/loans/loan-001',
+    '#/hosts', '#/hosts/phost-001', '#/domains', '#/payments',
     '#/invoices', '#/invoices/new', '#/invoices/inv-001', '#/invoices/inv-001/print',
     '#/reports', '#/users', '#/admin/roles', '#/settings', '#/audit'
   ];
@@ -460,7 +550,7 @@ async function main() {
   ok(consoleErrors.length === errBefore, 'no console errors raised during the sweep',
     consoleErrors.slice(errBefore, errBefore + 4));
 
-  console.log('\n[16] Console cleanliness');
+  console.log('\n[17] Console cleanliness');
   ok(cssWarnings.length >= 0, 'css parser warnings (non-fatal) recorded: ' + cssWarnings.length);
   ok(consoleErrors.length === 0, 'no console errors / uncaught exceptions', consoleErrors.slice(0, 6));
 
